@@ -103,6 +103,29 @@ async function handleStreamable(server: Server, req: http.IncomingMessage, res: 
 export async function startHttpServer(config: { host?: string, port?: number }): Promise<http.Server> {
   const { host, port } = config;
   const httpServer = http.createServer();
+
+  // Add CORS and header handling
+  httpServer.on('request', (req, res) => {
+    // Handle preflight OPTIONS request
+    if (req.method === 'OPTIONS') {
+      res.writeHead(200, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, mcp-session-id',
+        'Access-Control-Expose-Headers': 'Mcp-Session-Id, mcp-protocol-version',
+        'Access-Control-Max-Age': '86400'
+      });
+      res.end();
+      return;
+    }
+
+    // Add CORS headers to all responses
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, mcp-session-id');
+    res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, mcp-protocol-version');
+  });
+
   await new Promise<void>((resolve, reject) => {
     httpServer.on('error', reject);
     httpServer.listen(port, host, () => {
