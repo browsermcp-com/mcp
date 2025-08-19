@@ -37,7 +37,10 @@ FROM base
 
 ARG USERNAME=node
 ENV NODE_ENV=production
-ENV ANCHOR_API_KEY=YOUR_API_KEY_HERE
+ENV TRANSPORT=http
+ENV PORT=8080
+EXPOSE 8080
+
 
 # Set the correct ownership for the runtime user on production `node_modules`
 RUN chown -R ${USERNAME}:${USERNAME} node_modules
@@ -47,4 +50,4 @@ USER ${USERNAME}
 COPY --chown=${USERNAME}:${USERNAME} cli.js package.json ./
 COPY --from=builder --chown=${USERNAME}:${USERNAME} /app/lib /app/lib
 
-ENTRYPOINT ["node", "cli.js", "--port", "3000"]
+ENTRYPOINT ["node", "cli.js", "--port", "8080"]

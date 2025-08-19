@@ -35,7 +35,10 @@
     "run-server": "node lib/browserServer.js",
     "clean": "rm -rf lib extension/lib",
     "setup": "npm install && npm run build",
-    "npm-publish": "npm run clean && npm run build && npm run test && npm publish"
+    "npm-publish": "npm run clean && npm run build && npm run test && npm publish",
+    
+    "start:http": "TRANSPORT=http node cli.js --port 8080",  
+    "start:stdio": "node cli.js --port 8080"
   },
   "exports": {
     "./package.json": "./package.json",
