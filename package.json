@@ -22,6 +22,7 @@
     }
   ],
   "license": "Apache-2.0",
+  "module": "./cli.js",
   "scripts": {
     "build": "tsc",
     "build:extension": "tsc --project extension",
@@ -36,8 +37,7 @@
     "clean": "rm -rf lib extension/lib",
     "setup": "npm install && npm run build",
     "npm-publish": "npm run clean && npm run build && npm run test && npm publish",
-    
-    "start:http": "TRANSPORT=http node cli.js --port 8080",  
+    "start:http": "TRANSPORT=http node cli.js --port 8080",
     "start:stdio": "node cli.js --port 8080"
   },
   "exports": {
@@ -60,6 +60,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.16.0",
     "axios": "^1.10.0",
+    "chromium-bidi": "^8.0.0",
     "commander": "^13.1.0",
     "debug": "^4.4.1",
     "mime": "^4.0.7",

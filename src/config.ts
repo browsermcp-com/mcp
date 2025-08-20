@@ -69,6 +69,7 @@ const defaultConfig: FullConfig = {
   server: {},
   outputDir: path.join(os.tmpdir(), 'playwright-mcp-output', sanitizeForFilePath(new Date().toISOString())),
   vision: false,
+  apiKey: '',
 };
 
 type BrowserUserConfig = NonNullable<Config['browser']>;
@@ -83,6 +84,7 @@ export type FullConfig = Config & {
   outputDir: string;
   server: NonNullable<Config['server']>,
   vision: boolean,
+  apiKey: string,
 };
 
 export async function resolveConfig(config: Config): Promise<FullConfig> {

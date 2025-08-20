@@ -10,6 +10,6 @@ startCommand:
     properties:
       apiKey:
         type: string
-        description: Your API key
+        description: Anchor API key
   exampleConfig:                     # Optional: Example configuration
     apiKey: "sk-example-123"
