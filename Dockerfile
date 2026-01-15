@@ -1,50 +1,15 @@
-# ------------------------------
-# Base
-# ------------------------------
-# Base stage: Contains only the minimal dependencies required for runtime
-# (node_modules and Playwright system dependencies)
-FROM node:22-bookworm-slim AS base
+FROM node:20-slim
 
-# Set the working directory
 WORKDIR /app
 
-RUN --mount=type=cache,target=/root/.npm,sharing=locked,id=npm-cache \
-    --mount=type=bind,source=package.json,target=package.json \
-    --mount=type=bind,source=package-lock.json,target=package-lock.json \
-  npm ci --omit=dev
+COPY package*.json ./
 
-# ------------------------------
-# Builder
-# ------------------------------
-FROM base AS builder
+RUN npm ci
 
-RUN --mount=type=cache,target=/root/.npm,sharing=locked,id=npm-cache \
-    --mount=type=bind,source=package.json,target=package.json \
-    --mount=type=bind,source=package-lock.json,target=package-lock.json \
-  npm ci
+COPY . .
 
-# Copy the rest of the app
-COPY *.json *.js *.ts .
-COPY src src/
-
-# Build the app
 RUN npm run build
 
-# ------------------------------
-# Runtime
-# ------------------------------
-FROM base
+EXPOSE 8931
 
-ARG USERNAME=node
-ENV NODE_ENV=production
-ENV ANCHOR_API_KEY=YOUR_API_KEY_HERE
-
-# Set the correct ownership for the runtime user on production `node_modules`
-RUN chown -R ${USERNAME}:${USERNAME} node_modules
-
-USER ${USERNAME}
-
-COPY --chown=${USERNAME}:${USERNAME} cli.js package.json ./
-COPY --from=builder --chown=${USERNAME}:${USERNAME} /app/lib /app/lib
-
-ENTRYPOINT ["node", "cli.js", "--port", "3000"]
+CMD ["node", "cli.js", "--port", "8931", "--host", "0.0.0.0"]
