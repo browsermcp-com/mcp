@@ -26,31 +26,104 @@ export function contextFactory(): BrowserContextFactory {
 }
 
 /**
+ * ============================================================================
  * Environment Variable Configuration for AnchorBrowser Sessions
+ * ============================================================================
  * 
- * ANCHOR_API_KEY              - (Required) Your AnchorBrowser API key
+ * Set these in Railway dashboard under Variables section.
  * 
- * Proxy Settings:
- * ANCHOR_PROXY_ACTIVE         - Enable/disable proxy (default: "false")
- * ANCHOR_PROXY_TYPE           - Proxy type: "anchor_residential", "anchor_datacenter", "custom" (default: "anchor_residential")
- * ANCHOR_PROXY_COUNTRY        - ISO country code for geo-targeting, e.g., "us", "gb", "de" (optional)
- * ANCHOR_PROXY_REGION         - Region code, e.g., "ca" for California (optional, requires country)
- * ANCHOR_PROXY_CITY           - City name, e.g., "los-angeles" (optional, requires region)
+ * REQUIRED:
+ * ---------
+ * ANCHOR_API_KEY              - Your AnchorBrowser API key (starts with "sk-")
  * 
- * Session Settings:
+ * PROXY SETTINGS:
+ * ---------------
+ * ANCHOR_PROXY_ACTIVE         - Enable/disable proxy: "true" or "false" (default: "false")
+ * ANCHOR_PROXY_TYPE           - Proxy type (default: "anchor_residential")
+ *                               Options: "anchor_residential", "anchor_datacenter", "anchor_proxy", "custom"
+ * 
+ * Geolocation (for Anchor proxies):
+ * ANCHOR_PROXY_COUNTRY        - ISO country code, lowercase (e.g., "us", "gb", "de", "jp")
+ * ANCHOR_PROXY_REGION         - Region/state code (e.g., "ca" for California, "ny" for New York)
+ * ANCHOR_PROXY_CITY           - City name (e.g., "los-angeles", "new-york") - requires region!
+ * 
+ * Custom Proxy (when ANCHOR_PROXY_TYPE="custom"):
+ * ANCHOR_PROXY_SERVER         - Proxy server address with port (e.g., "proxy.example.com:8080")
+ * ANCHOR_PROXY_USERNAME       - Proxy authentication username
+ * ANCHOR_PROXY_PASSWORD       - Proxy authentication password
+ * 
+ * SESSION SETTINGS:
+ * -----------------
  * ANCHOR_SESSION_MAX_DURATION - Maximum session duration in minutes (default: "15")
  * ANCHOR_SESSION_IDLE_TIMEOUT - Idle timeout in minutes (default: "3")
+ * ANCHOR_INITIAL_URL          - URL to navigate to when session starts (optional)
+ * ANCHOR_LIVE_VIEW_READ_ONLY  - Make live view read-only: "true" or "false" (default: "false")
  * 
- * Browser Settings:
- * ANCHOR_RECORDING_ACTIVE     - Enable/disable session recording (default: "false")
- * ANCHOR_ADBLOCK_ACTIVE       - Enable/disable ad blocking (default: "true")
- * ANCHOR_POPUP_BLOCKER_ACTIVE - Enable/disable popup/cookie banner blocking (default: "true")
- * ANCHOR_HEADLESS             - Enable/disable headless mode (default: "false")
- * ANCHOR_CAPTCHA_SOLVER       - Enable/disable CAPTCHA solver (default: "false")
+ * BROWSER SETTINGS:
+ * -----------------
+ * ANCHOR_RECORDING_ACTIVE     - Enable session recording: "true" or "false" (default: "false")
+ * ANCHOR_ADBLOCK_ACTIVE       - Enable ad blocking: "true" or "false" (default: "true")
+ * ANCHOR_POPUP_BLOCKER_ACTIVE - Enable popup/cookie banner blocking: "true" or "false" (default: "true")
+ * ANCHOR_HEADLESS             - Enable headless mode: "true" or "false" (default: "false")
+ * ANCHOR_CAPTCHA_SOLVER       - Enable CAPTCHA solver: "true" or "false" (default: "false")
+ *                               NOTE: Requires proxy to be active!
+ * ANCHOR_FULLSCREEN           - Enable fullscreen mode: "true" or "false" (default: "false")
+ * ANCHOR_P2P_DOWNLOAD         - Enable P2P downloads: "true" or "false" (default: "false")
+ * ANCHOR_DISABLE_WEB_SECURITY - Disable web security: "true" or "false" (default: "false")
  * 
- * Viewport Settings:
+ * VIEWPORT SETTINGS:
+ * ------------------
  * ANCHOR_VIEWPORT_WIDTH       - Viewport width in pixels (default: "1920")
  * ANCHOR_VIEWPORT_HEIGHT      - Viewport height in pixels (default: "1080")
+ * 
+ * PROFILE SETTINGS:
+ * -----------------
+ * ANCHOR_PROFILE_NAME         - Browser profile name to use/create (optional)
+ * ANCHOR_PROFILE_PERSIST      - Persist profile changes: "true" or "false" (default: "false")
+ * 
+ * EXTENSIONS:
+ * -----------
+ * ANCHOR_EXTENSIONS           - Comma-separated list of extension UUIDs (optional)
+ * 
+ * DEBUG:
+ * ------
+ * ANCHOR_DEBUG                - Enable debug logging: "true" or "false" (default: "false")
+ * 
+ * ============================================================================
+ * RAILWAY QUICK START EXAMPLES:
+ * ============================================================================
+ * 
+ * Basic setup (no proxy):
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_PROXY_ACTIVE=false
+ * 
+ * With US residential proxy:
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_PROXY_ACTIVE=true
+ *   ANCHOR_PROXY_TYPE=anchor_residential
+ *   ANCHOR_PROXY_COUNTRY=us
+ * 
+ * With geo-targeting (California, Los Angeles):
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_PROXY_ACTIVE=true
+ *   ANCHOR_PROXY_COUNTRY=us
+ *   ANCHOR_PROXY_REGION=ca
+ *   ANCHOR_PROXY_CITY=los-angeles
+ * 
+ * With CAPTCHA solver (requires proxy):
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_PROXY_ACTIVE=true
+ *   ANCHOR_CAPTCHA_SOLVER=true
+ * 
+ * With custom proxy:
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_PROXY_ACTIVE=true
+ *   ANCHOR_PROXY_TYPE=custom
+ *   ANCHOR_PROXY_SERVER=proxy.example.com:8080
+ *   ANCHOR_PROXY_USERNAME=myuser
+ *   ANCHOR_PROXY_PASSWORD=mypass
+ * 
+ * ============================================================================
  */
 
 // Helper functions for environment variable parsing
@@ -69,15 +142,34 @@ function envToString(value: string | undefined, defaultValue: string): string {
   return value?.trim() || defaultValue;
 }
 
+function envToStringOrUndefined(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
+function envToStringArray(value: string | undefined): string[] | undefined {
+  if (!value || value.trim() === '') return undefined;
+  const items = value.split(',').map(s => s.trim()).filter(s => s.length > 0);
+  return items.length > 0 ? items : undefined;
+}
+
+// Type definitions matching Anchor Browser API
+interface AnchorProxyConfig {
+  active: boolean;
+  type?: 'anchor_residential' | 'anchor_datacenter' | 'anchor_proxy' | 'custom';
+  country_code?: string;
+  region?: string;
+  city?: string;
+  // Custom proxy fields
+  server?: string;
+  username?: string;
+  password?: string;
+}
+
 interface AnchorSessionConfig {
   session: {
-    proxy: {
-      active: boolean;
-      type?: string;
-      country_code?: string;
-      region?: string;
-      city?: string;
-    };
+    initial_url?: string;
+    proxy: AnchorProxyConfig;
     recording: {
       active: boolean;
     };
@@ -85,96 +177,206 @@ interface AnchorSessionConfig {
       max_duration: number;
       idle_timeout: number;
     };
+    live_view?: {
+      read_only: boolean;
+    };
   };
   browser: {
+    profile?: {
+      name: string;
+      persist: boolean;
+    };
     adblock: {
       active: boolean;
     };
     popup_blocker?: {
       active: boolean;
     };
-    headless: {
+    captcha_solver?: {
       active: boolean;
     };
-    captcha_solver?: {
+    headless: {
       active: boolean;
     };
     viewport?: {
       width: number;
       height: number;
     };
+    fullscreen?: {
+      active: boolean;
+    };
+    p2p_download?: {
+      active: boolean;
+    };
+    disable_web_security?: {
+      active: boolean;
+    };
+    extensions?: string[];
   };
 }
 
 function buildSessionConfig(): AnchorSessionConfig {
-  // Proxy configuration - DISABLED by default for stability
+  // ===================
+  // PROXY CONFIGURATION
+  // ===================
   const proxyActive = envToBoolean(process.env.ANCHOR_PROXY_ACTIVE, false);
-  const proxyType = envToString(process.env.ANCHOR_PROXY_TYPE, 'anchor_residential');
-  const proxyCountry = process.env.ANCHOR_PROXY_COUNTRY?.trim();
-  const proxyRegion = process.env.ANCHOR_PROXY_REGION?.trim();
-  const proxyCity = process.env.ANCHOR_PROXY_CITY?.trim();
+  const proxyType = envToString(process.env.ANCHOR_PROXY_TYPE, 'anchor_residential') as AnchorProxyConfig['type'];
+  
+  // Geolocation settings
+  const proxyCountry = envToStringOrUndefined(process.env.ANCHOR_PROXY_COUNTRY);
+  const proxyRegion = envToStringOrUndefined(process.env.ANCHOR_PROXY_REGION);
+  const proxyCity = envToStringOrUndefined(process.env.ANCHOR_PROXY_CITY);
+  
+  // Custom proxy settings
+  const proxyServer = envToStringOrUndefined(process.env.ANCHOR_PROXY_SERVER);
+  const proxyUsername = envToStringOrUndefined(process.env.ANCHOR_PROXY_USERNAME);
+  const proxyPassword = envToStringOrUndefined(process.env.ANCHOR_PROXY_PASSWORD);
 
-  // Session timeout configuration
+  // =====================
+  // SESSION CONFIGURATION
+  // =====================
   const maxDuration = envToNumber(process.env.ANCHOR_SESSION_MAX_DURATION, 15);
   const idleTimeout = envToNumber(process.env.ANCHOR_SESSION_IDLE_TIMEOUT, 3);
+  const initialUrl = envToStringOrUndefined(process.env.ANCHOR_INITIAL_URL);
+  const liveViewReadOnly = envToBoolean(process.env.ANCHOR_LIVE_VIEW_READ_ONLY, false);
 
-  // Browser feature flags
+  // =====================
+  // BROWSER CONFIGURATION
+  // =====================
   const recordingActive = envToBoolean(process.env.ANCHOR_RECORDING_ACTIVE, false);
   const adblockActive = envToBoolean(process.env.ANCHOR_ADBLOCK_ACTIVE, true);
   const popupBlockerActive = envToBoolean(process.env.ANCHOR_POPUP_BLOCKER_ACTIVE, true);
   const headless = envToBoolean(process.env.ANCHOR_HEADLESS, false);
   const captchaSolver = envToBoolean(process.env.ANCHOR_CAPTCHA_SOLVER, false);
+  const fullscreen = envToBoolean(process.env.ANCHOR_FULLSCREEN, false);
+  const p2pDownload = envToBoolean(process.env.ANCHOR_P2P_DOWNLOAD, false);
+  const disableWebSecurity = envToBoolean(process.env.ANCHOR_DISABLE_WEB_SECURITY, false);
 
-  // Viewport configuration
+  // Viewport settings
   const viewportWidth = envToNumber(process.env.ANCHOR_VIEWPORT_WIDTH, 1920);
   const viewportHeight = envToNumber(process.env.ANCHOR_VIEWPORT_HEIGHT, 1080);
 
-  // Build proxy config
-  const proxyConfig: AnchorSessionConfig['session']['proxy'] = {
+  // Profile settings
+  const profileName = envToStringOrUndefined(process.env.ANCHOR_PROFILE_NAME);
+  const profilePersist = envToBoolean(process.env.ANCHOR_PROFILE_PERSIST, false);
+
+  // Extensions
+  const extensions = envToStringArray(process.env.ANCHOR_EXTENSIONS);
+
+  // =================
+  // BUILD PROXY CONFIG
+  // =================
+  const proxyConfig: AnchorProxyConfig = {
     active: proxyActive,
   };
 
-  // Only add proxy details if proxy is active
   if (proxyActive) {
     proxyConfig.type = proxyType;
-    if (proxyCountry) {
-      proxyConfig.country_code = proxyCountry;
-    }
-    if (proxyRegion) {
-      proxyConfig.region = proxyRegion;
-    }
-    if (proxyCity && proxyRegion) {
-      // City requires region to be set
-      proxyConfig.city = proxyCity;
+
+    if (proxyType === 'custom') {
+      // Custom proxy configuration
+      if (proxyServer) {
+        proxyConfig.server = proxyServer;
+      }
+      if (proxyUsername) {
+        proxyConfig.username = proxyUsername;
+      }
+      if (proxyPassword) {
+        proxyConfig.password = proxyPassword;
+      }
+    } else {
+      // Anchor proxy with geolocation
+      if (proxyCountry) {
+        proxyConfig.country_code = proxyCountry.toLowerCase();
+      }
+      if (proxyRegion) {
+        proxyConfig.region = proxyRegion.toLowerCase();
+      }
+      // City requires region to be set (per Anchor API docs)
+      if (proxyCity && proxyRegion) {
+        proxyConfig.city = proxyCity.toLowerCase();
+      }
     }
   }
 
-  // Build browser config
+  // ===================
+  // BUILD BROWSER CONFIG
+  // ===================
   const browserConfig: AnchorSessionConfig['browser'] = {
     adblock: { active: adblockActive },
     headless: { active: headless },
     viewport: { width: viewportWidth, height: viewportHeight },
   };
 
-  // Add popup blocker if adblock is active (required dependency)
-  if (adblockActive) {
-    browserConfig.popup_blocker = { active: popupBlockerActive };
+  // Popup blocker (can work independently or with adblock)
+  if (popupBlockerActive) {
+    browserConfig.popup_blocker = { active: true };
   }
 
-  // Add captcha solver if enabled (requires proxy to be active)
-  if (captchaSolver && proxyActive) {
-    browserConfig.captcha_solver = { active: true };
+  // CAPTCHA solver requires proxy to be active (per Anchor API docs)
+  if (captchaSolver) {
+    if (proxyActive) {
+      browserConfig.captcha_solver = { active: true };
+    } else {
+      console.warn('[AnchorBrowser] WARNING: CAPTCHA solver requires proxy to be active. Ignoring ANCHOR_CAPTCHA_SOLVER=true');
+    }
   }
 
-  const config: AnchorSessionConfig = {
-    session: {
-      proxy: proxyConfig,
-      recording: { active: recordingActive },
-      timeout: {
-        max_duration: maxDuration,
-        idle_timeout: idleTimeout,
-      },
+  // Fullscreen mode
+  if (fullscreen) {
+    browserConfig.fullscreen = { active: true };
+  }
+
+  // P2P download
+  if (p2pDownload) {
+    browserConfig.p2p_download = { active: true };
+  }
+
+  // Disable web security (use with caution)
+  if (disableWebSecurity) {
+    browserConfig.disable_web_security = { active: true };
+  }
+
+  // Profile configuration
+  if (profileName) {
+    browserConfig.profile = {
+      name: profileName,
+      persist: profilePersist,
+    };
+  }
+
+  // Extensions
+  if (extensions && extensions.length > 0) {
+    browserConfig.extensions = extensions;
+  }
+
+  // ====================
+  // BUILD SESSION CONFIG
+  // ====================
+  const sessionConfig: AnchorSessionConfig['session'] = {
+    proxy: proxyConfig,
+    recording: { active: recordingActive },
+    timeout: {
+      max_duration: maxDuration,
+      idle_timeout: idleTimeout,
     },
+  };
+
+  // Initial URL
+  if (initialUrl) {
+    sessionConfig.initial_url = initialUrl;
+  }
+
+  // Live view configuration
+  if (liveViewReadOnly) {
+    sessionConfig.live_view = { read_only: true };
+  }
+
+  // ===================
+  // RETURN FINAL CONFIG
+  // ===================
+  const config: AnchorSessionConfig = {
+    session: sessionConfig,
     browser: browserConfig,
   };
 
@@ -185,34 +387,81 @@ function logConfiguration(config: AnchorSessionConfig): void {
   const debug = process.env.ANCHOR_DEBUG === 'true' || process.env.ANCHOR_DEBUG === '1';
   if (!debug) return;
 
-  console.log('[AnchorBrowser] Session Configuration:');
-  console.log(`  Proxy: ${config.session.proxy.active ? 'ENABLED' : 'DISABLED'}`);
+  console.log('');
+  console.log('╔════════════════════════════════════════════════════════════════╗');
+  console.log('║           ANCHOR BROWSER SESSION CONFIGURATION                 ║');
+  console.log('╠════════════════════════════════════════════════════════════════╣');
+  
+  // Proxy settings
+  console.log('║ PROXY SETTINGS:');
+  console.log(`║   Status:       ${config.session.proxy.active ? '✓ ENABLED' : '✗ DISABLED'}`);
   if (config.session.proxy.active) {
-    console.log(`    Type: ${config.session.proxy.type}`);
-    if (config.session.proxy.country_code) {
-      console.log(`    Country: ${config.session.proxy.country_code}`);
-    }
-    if (config.session.proxy.region) {
-      console.log(`    Region: ${config.session.proxy.region}`);
-    }
-    if (config.session.proxy.city) {
-      console.log(`    City: ${config.session.proxy.city}`);
+    console.log(`║   Type:         ${config.session.proxy.type || 'anchor_residential'}`);
+    if (config.session.proxy.type === 'custom') {
+      console.log(`║   Server:       ${config.session.proxy.server || 'not set'}`);
+      console.log(`║   Auth:         ${config.session.proxy.username ? 'configured' : 'none'}`);
+    } else {
+      if (config.session.proxy.country_code) {
+        console.log(`║   Country:      ${config.session.proxy.country_code.toUpperCase()}`);
+      }
+      if (config.session.proxy.region) {
+        console.log(`║   Region:       ${config.session.proxy.region}`);
+      }
+      if (config.session.proxy.city) {
+        console.log(`║   City:         ${config.session.proxy.city}`);
+      }
     }
   }
-  console.log(`  Recording: ${config.session.recording.active ? 'ENABLED' : 'DISABLED'}`);
-  console.log(`  Timeout: max_duration=${config.session.timeout.max_duration}min, idle=${config.session.timeout.idle_timeout}min`);
-  console.log(`  Adblock: ${config.browser.adblock.active ? 'ENABLED' : 'DISABLED'}`);
-  console.log(`  Popup Blocker: ${config.browser.popup_blocker?.active ? 'ENABLED' : 'DISABLED'}`);
-  console.log(`  Headless: ${config.browser.headless.active ? 'ENABLED' : 'DISABLED'}`);
-  console.log(`  CAPTCHA Solver: ${config.browser.captcha_solver?.active ? 'ENABLED' : 'DISABLED'}`);
-  console.log(`  Viewport: ${config.browser.viewport?.width}x${config.browser.viewport?.height}`);
+  
+  console.log('╠────────────────────────────────────────────────────────────────╣');
+  
+  // Session settings
+  console.log('║ SESSION SETTINGS:');
+  console.log(`║   Max Duration: ${config.session.timeout.max_duration} minutes`);
+  console.log(`║   Idle Timeout: ${config.session.timeout.idle_timeout} minutes`);
+  console.log(`║   Recording:    ${config.session.recording.active ? '✓ ENABLED' : '✗ DISABLED'}`);
+  if (config.session.initial_url) {
+    console.log(`║   Initial URL:  ${config.session.initial_url}`);
+  }
+  if (config.session.live_view?.read_only) {
+    console.log(`║   Live View:    READ-ONLY`);
+  }
+  
+  console.log('╠────────────────────────────────────────────────────────────────╣');
+  
+  // Browser settings
+  console.log('║ BROWSER SETTINGS:');
+  console.log(`║   Adblock:      ${config.browser.adblock.active ? '✓ ENABLED' : '✗ DISABLED'}`);
+  console.log(`║   Popup Block:  ${config.browser.popup_blocker?.active ? '✓ ENABLED' : '✗ DISABLED'}`);
+  console.log(`║   Headless:     ${config.browser.headless.active ? '✓ ENABLED' : '✗ DISABLED'}`);
+  console.log(`║   CAPTCHA:      ${config.browser.captcha_solver?.active ? '✓ ENABLED' : '✗ DISABLED'}`);
+  console.log(`║   Viewport:     ${config.browser.viewport?.width}x${config.browser.viewport?.height}`);
+  
+  if (config.browser.fullscreen?.active) {
+    console.log(`║   Fullscreen:   ✓ ENABLED`);
+  }
+  if (config.browser.p2p_download?.active) {
+    console.log(`║   P2P Download: ✓ ENABLED`);
+  }
+  if (config.browser.disable_web_security?.active) {
+    console.log(`║   Web Security: ✗ DISABLED (CAUTION!)`);
+  }
+  if (config.browser.profile) {
+    console.log(`║   Profile:      ${config.browser.profile.name} (persist: ${config.browser.profile.persist})`);
+  }
+  if (config.browser.extensions && config.browser.extensions.length > 0) {
+    console.log(`║   Extensions:   ${config.browser.extensions.length} loaded`);
+  }
+  
+  console.log('╚════════════════════════════════════════════════════════════════╝');
+  console.log('');
 }
 
 class AnchorContextFactory implements BrowserContextFactory {
   async createContext(clientVersion?: { name: string; version: string; }): Promise<{ browserContext: playwright.BrowserContext, close: () => Promise<void> }> {
     const apiKey = process.env.ANCHOR_API_KEY;
     if (!apiKey) {
-      throw new Error('Missing ANCHOR_API_KEY environment variable.');
+      throw new Error('Missing ANCHOR_API_KEY environment variable. Get your API key from https://app.anchorbrowser.io');
     }
 
     // Build configuration from environment variables
@@ -221,13 +470,29 @@ class AnchorContextFactory implements BrowserContextFactory {
     // Log configuration if debug mode is enabled
     logConfiguration(browserConfiguration);
 
+    const debug = process.env.ANCHOR_DEBUG === 'true' || process.env.ANCHOR_DEBUG === '1';
+
     // POST to Anchor API
-    const response = await axios.post(`https://api.anchorbrowser.io/v1/sessions`, browserConfiguration, {
-      headers: {
-        'anchor-api-key': apiKey,
-        'Content-Type': 'application/json',
-      },
-    });
+    if (debug) {
+      console.log('[AnchorBrowser] Creating session...');
+    }
+
+    let response;
+    try {
+      response = await axios.post(`https://api.anchorbrowser.io/v1/sessions`, browserConfiguration, {
+        headers: {
+          'anchor-api-key': apiKey,
+          'Content-Type': 'application/json',
+        },
+      });
+    } catch (error: any) {
+      if (error.response) {
+        const status = error.response.status;
+        const message = error.response.data?.message || error.response.data?.error || JSON.stringify(error.response.data);
+        throw new Error(`Anchor API error (${status}): ${message}`);
+      }
+      throw error;
+    }
 
     const data = response.data?.data;
     if (!data || !data.id) {
@@ -236,21 +501,41 @@ class AnchorContextFactory implements BrowserContextFactory {
     const sessionId = data.id;
 
     // Log session info if debug mode is enabled
-    if (process.env.ANCHOR_DEBUG === 'true' || process.env.ANCHOR_DEBUG === '1') {
-      console.log(`[AnchorBrowser] Session created: ${sessionId}`);
+    if (debug) {
+      console.log(`[AnchorBrowser] ✓ Session created: ${sessionId}`);
       if (data.live_view_url) {
-        console.log(`[AnchorBrowser] Live view: ${data.live_view_url}`);
+        console.log(`[AnchorBrowser] Live view URL: ${data.live_view_url}`);
+      }
+      if (data.cdp_url) {
+        console.log(`[AnchorBrowser] CDP URL: ${data.cdp_url}`);
       }
     }
 
     // Connect to the remote browser using Playwright
     const cdpEndpoint = `wss://connect.anchorbrowser.io?apiKey=${apiKey}&sessionId=${sessionId}`;
+    
+    if (debug) {
+      console.log('[AnchorBrowser] Connecting via CDP...');
+    }
+
     const browser = await playwright.chromium.connectOverCDP(cdpEndpoint);
     const browserContext = browser.contexts()[0];
+
+    if (debug) {
+      console.log('[AnchorBrowser] ✓ Connected successfully');
+    }
+
     const close = async () => {
+      if (debug) {
+        console.log('[AnchorBrowser] Closing session...');
+      }
       await browserContext.close().catch(() => {});
       await browser.close().catch(() => {});
+      if (debug) {
+        console.log('[AnchorBrowser] ✓ Session closed');
+      }
     };
+
     return { browserContext, close };
   }
 }
