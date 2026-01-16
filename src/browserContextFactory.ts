@@ -67,6 +67,10 @@ export function contextFactory(): BrowserContextFactory {
  * ANCHOR_HEADLESS             - Enable headless mode: "true" or "false" (default: "false")
  * ANCHOR_CAPTCHA_SOLVER       - Enable CAPTCHA solver: "true" or "false" (default: "false")
  *                               NOTE: Requires proxy to be active!
+ * ANCHOR_WEB_BOT_AUTH         - Enable Cloudflare Web Bot Auth: "true" or "false" (default: "false")
+ *                               NOTE: Identifies as verified Anchor Browser bot to Cloudflare.
+ *                               Only works on sites enrolled in Cloudflare's Verified Bots program.
+ *                               Test at https://webbotauth.io/test
  * ANCHOR_FULLSCREEN           - Enable fullscreen mode: "true" or "false" (default: "false")
  * ANCHOR_P2P_DOWNLOAD         - Enable P2P downloads: "true" or "false" (default: "false")
  * ANCHOR_DISABLE_WEB_SECURITY - Disable web security: "true" or "false" (default: "false")
@@ -114,6 +118,10 @@ export function contextFactory(): BrowserContextFactory {
  *   ANCHOR_API_KEY=sk-your-key
  *   ANCHOR_PROXY_ACTIVE=true
  *   ANCHOR_CAPTCHA_SOLVER=true
+ * 
+ * With Cloudflare Web Bot Auth (for verified bot access):
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_WEB_BOT_AUTH=true
  * 
  * With custom proxy:
  *   ANCHOR_API_KEY=sk-your-key
@@ -195,6 +203,9 @@ interface AnchorSessionConfig {
     captcha_solver?: {
       active: boolean;
     };
+    web_bot_auth?: {
+      active: boolean;
+    };
     headless: {
       active: boolean;
     };
@@ -248,6 +259,7 @@ function buildSessionConfig(): AnchorSessionConfig {
   const popupBlockerActive = envToBoolean(process.env.ANCHOR_POPUP_BLOCKER_ACTIVE, true);
   const headless = envToBoolean(process.env.ANCHOR_HEADLESS, false);
   const captchaSolver = envToBoolean(process.env.ANCHOR_CAPTCHA_SOLVER, false);
+  const webBotAuth = envToBoolean(process.env.ANCHOR_WEB_BOT_AUTH, false);
   const fullscreen = envToBoolean(process.env.ANCHOR_FULLSCREEN, false);
   const p2pDownload = envToBoolean(process.env.ANCHOR_P2P_DOWNLOAD, false);
   const disableWebSecurity = envToBoolean(process.env.ANCHOR_DISABLE_WEB_SECURITY, false);
@@ -320,6 +332,11 @@ function buildSessionConfig(): AnchorSessionConfig {
     } else {
       console.warn('[AnchorBrowser] WARNING: CAPTCHA solver requires proxy to be active. Ignoring ANCHOR_CAPTCHA_SOLVER=true');
     }
+  }
+
+  // Cloudflare Web Bot Auth - identifies as verified Anchor Browser bot
+  if (webBotAuth) {
+    browserConfig.web_bot_auth = { active: true };
   }
 
   // Fullscreen mode
@@ -435,6 +452,7 @@ function logConfiguration(config: AnchorSessionConfig): void {
   console.log(`║   Popup Block:  ${config.browser.popup_blocker?.active ? '✓ ENABLED' : '✗ DISABLED'}`);
   console.log(`║   Headless:     ${config.browser.headless.active ? '✓ ENABLED' : '✗ DISABLED'}`);
   console.log(`║   CAPTCHA:      ${config.browser.captcha_solver?.active ? '✓ ENABLED' : '✗ DISABLED'}`);
+  console.log(`║   Web Bot Auth: ${config.browser.web_bot_auth?.active ? '✓ ENABLED' : '✗ DISABLED'}`);
   console.log(`║   Viewport:     ${config.browser.viewport?.width}x${config.browser.viewport?.height}`);
   
   if (config.browser.fullscreen?.active) {
