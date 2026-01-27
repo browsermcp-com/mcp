@@ -16,6 +16,7 @@
 
 import common from './tools/common.js';
 import console from './tools/console.js';
+import credentials from './tools/credentials.js';
 import dialogs from './tools/dialogs.js';
 import evaluate from './tools/evaluate.js';
 import files from './tools/files.js';
@@ -35,6 +36,7 @@ import type { FullConfig } from './config.js';
 export const allTools: Tool<any>[] = [
   ...common,
   ...console,
+  ...credentials,
   ...dialogs,
   ...evaluate,
   ...files,

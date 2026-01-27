@@ -88,7 +88,14 @@ export function contextFactory(): BrowserContextFactory {
  * EXTENSIONS:
  * -----------
  * ANCHOR_EXTENSIONS           - Comma-separated list of extension UUIDs (optional)
- * 
+ *
+ * STORED CREDENTIALS (for automatic website login):
+ * -------------------------------------------------
+ * ANCHOR_CREDENTIALS          - JSON object mapping domains to login credentials (optional)
+ *                               Format: {"domain.com": {"username": "user", "password": "pass"}}
+ *                               Example for iboss: {"cloud.iboss.com": {"username": "user@company.com", "password": "secret"}}
+ *                               The AI can use anchor_get_credentials tool to retrieve these when it encounters a login page.
+ *
  * DEBUG:
  * ------
  * ANCHOR_DEBUG                - Enable debug logging: "true" or "false" (default: "false")
@@ -130,7 +137,13 @@ export function contextFactory(): BrowserContextFactory {
  *   ANCHOR_PROXY_SERVER=proxy.example.com:8080
  *   ANCHOR_PROXY_USERNAME=myuser
  *   ANCHOR_PROXY_PASSWORD=mypass
- * 
+ *
+ * With stored credentials for automatic login (e.g., iboss):
+ *   ANCHOR_API_KEY=sk-your-key
+ *   ANCHOR_CREDENTIALS={"cloud.iboss.com": {"username": "user@company.com", "password": "yourpassword"}}
+ *   ANCHOR_PROFILE_NAME=iboss-profile
+ *   ANCHOR_PROFILE_PERSIST=true
+ *
  * ============================================================================
  */
 
